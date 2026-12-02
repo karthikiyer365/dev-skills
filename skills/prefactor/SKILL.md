@@ -1,128 +1,91 @@
 ---
 name: prefactor
-description: Use to map a repository's documentation into a MECE tree and generate a navigation file showing which doc to read, what patterns to learn, and what neighboring segment to cross-check for consistency — before building in any area (product, client-facing, frontend, or backend). Trigger on "prefactor this repo", "map the docs", "where's the documentation for X", "generate a documentation map", "what should I read before building this", "/prefactor".
+description: Decompose a system 1:n, one layer per turn: the whole unit at the root, its smallest reusable components at the leaves. Each layer shows a title, the states visible at that layer, a tree, a Keep/NVM node table, a file split, and the merges spotted for the next layer. Trigger on "prefactor", "layer tree", "1:n tree", "break this down layer by layer", "smallest components", "split X into files/modules", "what's reusable across states", or "/prefactor". Works for any repo type (frontend, backend, AI, data, security, mobile).
 ---
 
 # prefactor
 
-Documentation, diagnosed. Splits a repo's docs into a fixed MECE tree, tells you which file answers which question, and tells you which neighboring branch to check for consistency before you build.
+Map one unit (a page, a service, a pipeline, a feature, a whole repo) as a **1:n tree**. 1 = the unit. n = its smallest replicable components, each a 10-20 line function or one visual or config piece. Go down **one layer per turn**. The human approves each layer before you go deeper.
 
-## The tree
+Prose follows caveman rules (terse fragments, arrows for cause). Code refs are always `path:line`.
 
-Four binary splits, 16 leaf segments. Each split is Mutually Exclusive (a doc belongs to exactly one side) and Collectively Exhaustive (every doc about that parent fits one side or the other).
+## Before layer 1: read the whole unit
 
-```
-Documentation
-├── User
-│   ├── Product Manager
-│   │   ├── Features
-│   │   │   ├── 1. Feature Definitions            (what a feature is/does, scope)
-│   │   │   └── 2. Feature Roadmap & Prioritization (why/when, sequencing, tradeoffs)
-│   │   └── Workflow
-│   │       ├── 3. Process & Decision Flow          (how work moves: planning, PRD, approval)
-│   │       └── 4. Metrics & Success Criteria       (how outcomes are measured)
-│   └── Client
-│       ├── Features
-│       │   ├── 5. Usage Guides                    (how the end user performs a task)
-│       │   └── 6. Limitations & FAQ                (edge cases, what it doesn't do, troubleshooting)
-│       └── Workflow
-│           ├── 7. Onboarding                       (getting a new client to first value)
-│           └── 8. Ongoing Operations & Support     (steady-state use, support process)
-└── Developer
-    ├── Frontend
-    │   ├── UI Components
-    │   │   ├── 9. Component Reference              (props, variants, composition)
-    │   │   └── 10. Styling & Theming                (design tokens, visual conventions)
-    │   └── Backend Connection
-    │       ├── 11. API Contracts Consumed           (shape/type of data expected from backend)
-    │       └── 12. State & Data Flow                (how fetched data becomes UI state)
-    └── Backend
-        ├── Functionality Pipelines
-        │   ├── 13. Domain & Business Logic          (core rules, services, invariants)
-        │   └── 14. Data & Schema                    (DB schema, migrations, column meaning)
-        └── Frontend Connection
-            ├── 15. Queries Exposed                  (read endpoints returned to frontend)
-            └── 16. Mutations Exposed                (write/action endpoints, side effects, validation surfaced)
-```
+Read every file in scope, end to end. Then work out:
 
-## When invoked
+- **Regions**: every file or line range in scope gets a responsibility label. Done = no line range is left unlabelled.
+- **State machine**: the real states the unit moves through (lifecycle, UI mode, request phase, pipeline stage), and the events that move between them. Flags that ride on a state (for example, a tooltip that's showing) are sub-flags, not states.
+- **Repeats**: the same build, call or config pattern appearing in 2 or more places, each with its line refs.
 
-1. **Find every file that belongs, not just the obvious one.** Search the whole repo, not just `docs/` — READMEs, ADRs, schema-reference files, inline architecture comments, design-system docs, config files that define contracts (OpenAPI/GraphQL schemas, Prisma schema, component prop types). A segment with 4 relevant files gets 4 bullets, not 1.
-2. **Classify each file into exactly one of the 16 leaves.** Use the parenthetical definitions above as the test: read the file's actual content, not its filename. If a file genuinely covers two leaves, list it in both (this preserves MECE — the *file* can appear twice, but each *fact* still belongs to one segment).
-3. **Flag gaps.** If a leaf has no matching file anywhere in the repo, mark it "no dedicated doc — gap" rather than inventing a reference.
-4. **Generate the output file** at `docs/PREFACTOR.md` (create `docs/` if absent). Start with a header block (template below), then one `##` section per leaf segment, in the order shown above, each containing exactly three subsections (template below).
-5. **When asked "where do I look before building X"** instead of a full regeneration: identify which 1-2 leaves the task belongs to, answer with just those sections, and name the cross-segment leaf to also check.
-6. **Before finishing any task that touched a listed file**, update its segment in `PREFACTOR.md` in the same change — see Maintenance below. Don't leave the map to drift for someone else to notice.
+For what states and nodes mean in a given repo type, see [Repo types](#repo-types-what-states-and-nodes-mean) at the end.
 
-## Header template (top of the generated file)
+## Each layer: the output, in this exact order
 
-```markdown
-# PREFACTOR — Documentation Map
+### 1. Title
+`<Unit> Chief Tech Layer <N> - <OneWord>`
 
-_Generated: <date>, commit <short-sha>. If files under a segment changed after this commit, re-verify that segment before trusting it — see Maintenance._
+The unit is `Page`, `Service`, `Pipeline`, `App` or similar. OneWord is one word that unifies this layer's root. Mark it *proposed*. The human picks the title at every layer, so ask.
 
-## Index
-| # | Segment | Files | Status |
-|---|---|---|---|
-| 1 | Feature Definitions | <count> | ok / gap / stale |
-| ... | ... | ... | ... |
-```
+### 2. State Machine
+An ASCII graph showing only the states that the nodes at **this** layer switch between. States inside a child stay hidden until that child's layer.
 
-The index exists so a fresh session can jump straight to the right `##` section by number instead of reading the whole file top to bottom.
+### 3. Tree
+An ASCII tree: the root plus this layer's children, each labelled in 1-2 words. Draw children only, not grandchildren.
 
-## Output template (repeat per leaf segment)
+### 4. Node Description
+| Decision | Node | Filename | SubFunctions | Consideration |
+|---|---|---|---|---|
 
-```markdown
-## <N>. <Segment path, e.g. Developer > Backend > Functionality Pipelines > Domain & Business Logic>
+- **Decision**: `Keep` (becomes a node) or `NVM` (a split you considered and ruled out).
+- **Node**: an UPPERCASE name, 1-2 words.
+- **Filename**: the target file or module. Use `–` for NVM rows.
+- **SubFunctions**: at most 5. Names only. Prefer existing function names; a proposed new name is fine where nothing exists yet.
+- **Consideration**: a 2-4 word reason.
+- **Sort**: all Keep rows first, then NVM rows. Within each group, sort by weight, heaviest first. Weight = lines of code × how central the node is to the unit's main purpose.
+- **NVM rows are mandatory.** Include the real alternatives you ruled out: split by screen or region, split by state, a node too small for this layer, merging with a sibling, a `utils` junk drawer, and keeping everything as one monolith. Add others that fit.
 
-### 1. Reference
-| File | Covers | Status |
-|---|---|---|
-| `<path/to/file>` | <knowledge title: the one thing to gather from this file> | ok / gap / stale |
-| `<path/to/another/file>` | <knowledge title> | ok / gap / stale |
+### 5. File Split
+A code block mapping each file to the node it holds, plus the origin `path:line` ranges. Add one line naming a lighter option (fewer files) when one exists.
 
-(list every file that belongs to this segment — one row each, not a single "main" file. If none: single row `| — | No dedicated doc found — gap | gap |`, with nearest related file named in the row below if any.)
+### 6. Merges Spotted for Next Layer
+A numbered list only, no table:
+`N. **Two-word title**: three-word why`
 
-### 2. Patterns to learn
-- <pattern or convention someone must internalize before building something in this segment>
-- <repeat as needed — keep to what's actually load-bearing, not generic advice>
+Include only repeats you can back with line refs: patterns that fold into one 10-20 line function, component or config spread at the next layer.
 
-### 3. Cross-segment check
-- See **<other segment name>** (`<its reference file>`) for <specific thing to verify there — e.g. "the response shape this segment's UI renders" or "the DB constraint this validation must mirror"> — check this before finishing, for consistency and quality.
-```
+## After each layer
 
-## Cross-segment map (which neighbor to check, and why)
+End the turn with the title question, plus any naming or file-split choice the human must make. Wait for the answer.
 
-| Segment | Check this neighbor for |
-|---|---|
-| 1–2 Feature Definitions/Roadmap | 5–6 Client Features — does the client-facing doc match what PM defined |
-| 3–4 PM Workflow | 7–8 Client Workflow — internal process vs external-facing steps should agree |
-| 5–6 Client Features | 9–10 UI Components — the UI must actually expose what the usage guide describes |
-| 7–8 Client Workflow | 15–16 Backend Frontend-Connection — onboarding/support steps must match real exposed actions |
-| 9–10 UI Components | 11–12 Frontend Backend-Connection — components must render what the API contract actually returns |
-| 11–12 Frontend↔Backend (consumed) | 15–16 Backend↔Frontend (exposed) — the two sides of the same contract must match exactly |
-| 13–14 Backend Pipelines | 15–16 Backend Frontend-Connection — exposed endpoints must reflect real domain rules and schema |
-| 15–16 Backend Frontend-Connection | 11–12 Frontend Backend-Connection — same pairing, checked from the other side |
+## Next layer
 
-## Maintenance (keep this file honest)
+The human picks which Keep node or nodes to open. Each one becomes the root and you repeat the 6 sections for it. Apply the merges from the previous layer here.
 
-A stale map is worse than no map — it sends the next session or agent to the wrong file with false confidence. Treat `PREFACTOR.md` as enforced, not optional:
+A node is a **leaf** when any of these holds:
+- it is 10-20 lines with a single purpose;
+- splitting it further would copy code;
+- it is pure config with no repeats.
 
-- **Update in the same change, not later.** If a task adds, deletes, renames, or meaningfully rewrites a file that belongs in a segment, update that segment's Reference bullets and `Index` count as part of that same task — not a follow-up.
-- **Check staleness before trusting it.** Compare the header's commit against current state. If any file listed under a segment changed since then, re-verify that segment's bullets and knowledge titles before relying on them; mark the Index `Status` column `stale` until re-verified.
-- **Never leave a dead reference.** A row pointing at a deleted/renamed file is worse than marking the segment a gap — remove or fix it immediately when noticed, even if that's not the main task.
-- **Full regenerate on explicit request** ("prefactor this repo") or once several segments are marked `stale` — don't let partial patching substitute for a real pass indefinitely.
+Mark leaves with `(leaf)` in the tree. The tree is done when every branch ends in a leaf.
 
-## Formatting rules
+## Moving code
 
-- Reference is a table (one row per file); Patterns and Cross-segment check are bullets. No prose paragraphs in any subsection.
-- One file per row, one pattern per bullet, one cross-check per bullet. Don't merge multiple facts into a single row/line.
-- Keep each row/bullet to one line. If something needs more explanation than that, the explanation belongs in the source file, not in `PREFACTOR.md`.
-- Cap "Patterns to learn" at what's actually load-bearing — 3–6 bullets is typical. Needing more usually means the segment is too broad; flag that instead of stuffing the list.
+Analysis comes first. Move code only after the human approves that layer's file split and names. After each move the unit must still run: check it the way the repo checks things (run the tests, load the page, call the endpoint). Moves happen on the session branch. Commits happen only on the human's trigger.
 
-## What NOT to do
+## Repo types: what states and nodes mean
 
-- Don't force a doc into a leaf it doesn't fit just to avoid a "gap" — an honest gap is more useful than a wrong classification.
-- Don't regenerate the full `PREFACTOR.md` for a narrow "where do I look" question — answer with the relevant leaves only.
-- Don't invent documentation content — this skill maps and cross-references what exists; it doesn't author new docs.
-- Don't skip the Maintenance step because the current task "isn't about docs" — if it touched a listed file, updating the map *is* part of the task.
+Pick the row that matches the unit. A repo can mix rows (for example, a full-stack app is frontend + backend). In that case, layer 1 splits along the rows and each later layer uses one row.
+
+| Repo type | Unit word | States are… | Typical layer-1 nodes | Repeats to hunt |
+|---|---|---|---|---|
+| Frontend / web | Page, App | UI modes, routes, loading/error/empty, animation phases | DATA, VIEW/UI, CONTROLLER, RENDER/ENGINE, MOTION | DOM/JSX builders, style tokens, fetch calls, handlers |
+| Mobile | App, Screen | navigation stack, foreground/background, auth, offline | SCREENS, NAV, STORE, API, PLATFORM | list cells, permission flows, theme values |
+| Backend / API | Service | request lifecycle (auth → validate → handle → respond), job status | ROUTER, SERVICE, REPO, MODELS, WORKERS | validation, error mapping, query builders, retries |
+| AI / LLM dev | Pipeline, Agent | ingest → retrieve → prompt → call → parse → eval, plus retry/fallback | INGEST, CONTEXT, PROMPT, MODEL, EVAL | prompt fragments, schema parsing, token trimming, client setup |
+| Data / analytics | Pipeline, Report | extract → stage → transform → model → serve, plus freshness | SOURCES, STAGING, TRANSFORM, METRICS, OUTPUT | joins, date filters, metric formulas, chart config |
+| Cybersecurity | Toolkit, Detection | recon → scan → triage → report, or event → rule → alert → response | COLLECT, DETECT, ENRICH, RESPOND, REPORT | parsers, IOC matching, rate limits, output formatters |
+| Infra / DevOps | Stack | plan → apply → healthy/degraded, deploy stages | NETWORK, COMPUTE, DATA, CI, OBSERVE | env blocks, IAM snippets, step templates |
+| Creative / tools | Tool, Scene | edit modes, playback, export | INPUT, MODEL, RENDER, TIMELINE, EXPORT | easing curves, transforms, asset loaders |
+
+- Aim for 5 Keep nodes per layer. Fewer than 3 → missed a split. More than 7 → some belong to the next layer.
+- Weight in data repos can come from query cost or row volume, not only lines of code. In AI repos, from token or latency share.
