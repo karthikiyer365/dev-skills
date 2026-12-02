@@ -35,7 +35,7 @@ Append a coverage table to the map: one row per map card → `| Card | Doc(s) | 
 
 ## Phase 5 — Folder restructure
 
-- `docs/product/features/` (product/feature docs) + `docs/product/dev/` (developer docs). Leave at docs root: nav maps (PREFACTOR, TOPICAL_MAP), design/, plans/, releases/, changelogs.
+- `docs/product/features/` (product/feature docs) + `docs/product/dev/` (developer docs). Leave at docs root: nav maps (TOPICAL_MAP), design/, plans/, releases/, changelogs.
 - Move with `git mv` (history preserved). Untracked files use plain `mv`.
 - **Fix every reference repo-wide**: grep all old paths first (*.md, *.ts, code comments, test comments), then `LC_ALL=C sed -i '' 's|old/path|new/path|g'` over the affected file list (LC_ALL=C avoids illegal-byte-sequence crashes; a crashed sed leaves `.!NNNNN!file` temp artifacts — delete them and verify the real file's line count against git HEAD).
 - Fix relative cross-folder links inside moved files (`](FILE.md)` → `](../dev/FILE.md)`).
@@ -55,7 +55,7 @@ For each doc that can't be generated yet, create a stub in its final location:
 ```markdown
 # <Title>
 
-> **GAP — stub, not yet generated.** Fills <map card / segment>. <One-line why it matters.>
+> **GAP — stub, not yet generated.** Fills <map card>. <One-line why it matters.>
 
 ## Must contain when generated
 - <scope bullets>
@@ -81,8 +81,7 @@ Docs needing product/PM input (metrics, client guides): leave as stubs, say so.
 
 ## Phase 9 — Map maintenance (same change, not later)
 
-- Update PREFACTOR/doc-map: index counts, gap→ok statuses, new reference rows, and **purge any fiction** the verify pass disproved (mark "verified not implemented <date>").
-- Update topical-map coverage table (❌→✅ with paths) and card `Docs:` lines.
+- Update topical-map coverage table (❌→✅ with paths) and card `Docs:` lines, and **purge any fiction** the verify pass disproved (mark "verified not implemented <date>").
 - Report new coverage score vs old.
 - Commit style: conventional `type:scope-description`, subject + one line, split moves/refs from content generation. Never push without explicit approval.
 
