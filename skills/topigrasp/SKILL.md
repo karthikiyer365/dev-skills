@@ -59,4 +59,4 @@ Header line: generation date, commit short-sha, one-line legend (`⟶` = depende
 
 ## Maintenance footer behavior
 
-If a documentation-map file (e.g. `PREFACTOR.md`) exists, register `TOPICAL_MAP.md` in it in the same change. If the repo changes later, regenerate stale sections rather than patching prose.
+If the repo changes later, regenerate stale sections rather than patching prose.
