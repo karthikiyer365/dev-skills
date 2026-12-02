@@ -1,6 +1,6 @@
 ---
 name: prefactor
-description: Build a product from the user's idea through conversation, one layer at a time. Gate on scope (start + finish) then a detailed end-to-end flow inside it, draft the happy-path state machine, confirm edge states with yes/no questions, then propose a 1:n node tree + Keep/NVM table and stop for approval before building. Trigger on "prefactor", "/prefactor", "build this app/site from my idea", "design the states with me".
+description: Build a product from the user's idea through conversation, one layer at a time. Gate on scope (start + finish) then a detailed end-to-end flow inside it, draft the happy-path state machine, confirm edge states with yes/no questions, then propose a 1:n node tree + Keep/NVM table, stop for approval, and keep a README per parent node listing its children. Trigger on "prefactor", "/prefactor", "build this app/site from my idea", "design the states with me".
 ---
 
 # prefactor
@@ -22,6 +22,8 @@ From their answer, state the scope back in one line and get a yes:
 > Scope: **<session / PR / branch / component>** — from **<start>** to **<finish>**.
 
 Scope is set when the user confirms that line. Everything after stays inside it; anything outside goes to a "later" list.
+
+Scope maps to **one level**: one parent node and its children. If that node already has a [node README](#node-readmes), read it first and treat its children table as the starting tree; the session works on that level only.
 
 ### 1b. Flow: end to end inside the scope
 
@@ -80,13 +82,15 @@ ASCII tree: root + this layer's children, each labelled in 1-2 words. Children o
 - **NVM rows are mandatory**: split by screen, split by state, too small for this layer, merge with a sibling, a `utils` junk drawer, one monolith, plus any others that fit.
 
 ### 5. File Split
-Code block mapping each target file to the node it holds. Add one line naming a lighter option (fewer files) when one exists.
+Code block mapping each target file to the node it holds. A node that will have children gets its own folder (it will hold a node README); a leaf is a file. Add one line naming a lighter option (fewer files) when one exists.
 
 ### 6. Merges Spotted for Next Layer
 Numbered list: `N. **Two-word title**: three-word why`. Only pieces that repeat across 2+ confirmed states — name those states.
 
 ### Stop
 End the turn asking the user to confirm the nodes, the title, and any naming or file-split choice. Wait.
+
+On confirm → write or update this layer's root [node README](#node-readmes) before opening the next layer.
 
 ## Step 5: Next layer
 
@@ -102,6 +106,32 @@ Mark leaves `(leaf)` in the tree. A branch is done when it ends in leaves.
 ## Step 6: Build
 
 Write code only for branches the user has confirmed down to leaves. After each piece, check it the way the repo checks things (run tests, load the page, call the endpoint) so the product still runs. Work on the session branch; commit only on the user's trigger.
+
+## Node READMEs
+
+Every parent node gets one `README.md` in its own folder, listing its children. The root node's lives at the repo (or scope) root; if a README already exists there, add a `## Nodes` section instead of replacing it. Leaves get none — their parent lists them.
+
+```markdown
+# <NODE> — <Unit> Chief Tech Layer <N> - <OneWord>
+
+<One line: what this node does in the product.>
+
+## States
+<ASCII state machine from this layer>
+
+## Children
+| Node | Path | SubFunctions | Type | Status |
+|---|---|---|---|---|
+| CHILD | `./child/` or `./child.ts` | fnA, fnB | parent / leaf | planned / built |
+
+## Merges
+1. **Two-word title**: three-word why
+
+## Parent
+[<PARENT>](../README.md)
+```
+
+**Keep them true.** Any change to code under a node — add, remove, rename, move, split, merge — updates that node's README in the same change, and its parent's README when the node's own name, path or type changed. A README that disagrees with the code is a bug: fix it the moment you see it.
 
 ## Repo types
 
