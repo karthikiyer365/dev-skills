@@ -1,6 +1,6 @@
 ---
 name: prefactor
-description: Build a product from the user's idea through conversation, one layer at a time. Gate on a detailed product-flow description, draft the happy-path state machine, confirm edge states with yes/no questions, then propose a 1:n node tree + Keep/NVM table and stop for approval before building. Trigger on "prefactor", "/prefactor", "build this app/site from my idea", "design the states with me".
+description: Build a product from the user's idea through conversation, one layer at a time. Gate on scope (start + finish) then a detailed end-to-end flow inside it, draft the happy-path state machine, confirm edge states with yes/no questions, then propose a 1:n node tree + Keep/NVM table and stop for approval before building. Trigger on "prefactor", "/prefactor", "build this app/site from my idea", "design the states with me".
 ---
 
 # prefactor
@@ -11,14 +11,28 @@ Prose follows caveman rules (terse fragments, arrows for cause).
 
 ## Step 1: The gate
 
-Ask the user to describe the **entire product flow** as they imagine it, start to finish. Give them this checklist to cover:
+Two questions, in order. Ask the second only after the first is answered.
 
-- **Entry**: how a user arrives and what they see first.
+### 1a. Scope: start and finish
+
+Ask the user for the **start** and the **finish** of what they are building right now: a whole product, a process, or one component.
+
+From their answer, state the scope back in one line and get a yes:
+
+> Scope: **<session / PR / branch / component>** — from **<start>** to **<finish>**.
+
+Scope is set when the user confirms that line. Everything after stays inside it; anything outside goes to a "later" list.
+
+### 1b. Flow: end to end inside the scope
+
+Ask the user to describe the product or process **end to end, as they imagine it**, from the confirmed start to the confirmed finish. Give them this checklist:
+
+- **Entry**: how a user (or input) arrives at the start and what they see first.
 - **Each state**: what the user sees → what they do → what the product does → where they land next.
-- **End**: what "done" looks like for the user.
+- **Finish**: what "done" looks like at the scope's finish.
 - **Feel**: anything they picture about how it should behave (speed, tone, look).
 
-Gate passes when every state in their description has all four of *sees / does / product does / next*, and entry + end are named. Missing pieces → ask only for those pieces, by state name. Stay at the gate until it passes; the description is the source of truth for everything after.
+Gate passes when every state between start and finish has all four of *sees / does / product does / next*. Missing pieces → ask only for those pieces, by state name. Stay at the gate until it passes; the description is the source of truth for everything after.
 
 ## Step 2: Domain note (once)
 
