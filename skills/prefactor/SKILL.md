@@ -1,80 +1,97 @@
 ---
 name: prefactor
-description: Decompose a system 1:n, one layer per turn: the whole unit at the root, its smallest reusable components at the leaves. Each layer shows a title, the states visible at that layer, a tree, a Keep/NVM node table, a file split, and the merges spotted for the next layer. Trigger on "prefactor", "layer tree", "1:n tree", "break this down layer by layer", "smallest components", "split X into files/modules", "what's reusable across states", or "/prefactor". Works for any repo type (frontend, backend, AI, data, security, mobile).
+description: Build a product from the user's idea through conversation, one layer at a time. Gate on a detailed product-flow description, draft the happy-path state machine, confirm edge states with yes/no questions, then propose a 1:n node tree + Keep/NVM table and stop for approval before building. Trigger on "prefactor", "/prefactor", "build this app/site from my idea", "design the states with me".
 ---
 
 # prefactor
 
-Map one unit (a page, a service, a pipeline, a feature, a whole repo) as a **1:n tree**. 1 = the unit. n = its smallest replicable components, each a 10-20 line function or one visual or config piece. Go down **one layer per turn**. The human approves each layer before you go deeper.
+Turn an idea into a built repo by talking it through. 1 = the product. n = its smallest buildable pieces (a 10-20 line function, one visual, one config). Go down **one layer per turn**. The user approves every layer before you go deeper or write code.
 
-Prose follows caveman rules (terse fragments, arrows for cause). Code refs are always `path:line`.
+Prose follows caveman rules (terse fragments, arrows for cause).
 
-## Before layer 1: read the whole unit
+## Step 1: The gate
 
-Read every file in scope, end to end. Then work out:
+Ask the user to describe the **entire product flow** as they imagine it, start to finish. Give them this checklist to cover:
 
-- **Regions**: every file or line range in scope gets a responsibility label. Done = no line range is left unlabelled.
-- **State machine**: the real states the unit moves through (lifecycle, UI mode, request phase, pipeline stage), and the events that move between them. Flags that ride on a state (for example, a tooltip that's showing) are sub-flags, not states.
-- **Repeats**: the same build, call or config pattern appearing in 2 or more places, each with its line refs.
+- **Entry**: how a user arrives and what they see first.
+- **Each state**: what the user sees → what they do → what the product does → where they land next.
+- **End**: what "done" looks like for the user.
+- **Feel**: anything they picture about how it should behave (speed, tone, look).
 
-For what states and nodes mean in a given repo type, see [Repo types](#repo-types-what-states-and-nodes-mean) at the end.
+Gate passes when every state in their description has all four of *sees / does / product does / next*, and entry + end are named. Missing pieces → ask only for those pieces, by state name. Stay at the gate until it passes; the description is the source of truth for everything after.
 
-## Each layer: the output, in this exact order
+## Step 2: Domain note (once)
+
+Pick the matching row(s) from [Repo types](#repo-types) and tell the user in one line:
+
+> Domain: **<row>**. I'll apply its usual states, nodes and repeats without asking — say so if that's wrong.
+
+Mention it this one time. From here on, use the row silently: its states seed the edge-state questions, its nodes seed the tree, its repeats seed the merges.
+
+## Step 3: State machine
+
+1. **Happy path**: draw an ASCII state machine using only what the user described. States = their words, transitions = their actions.
+2. **Edge states**: list other states worth considering, drawn from the domain row and from every happy-path transition that could fail, stall, or be empty. One line each, numbered, yes/no:
+
+   ```
+   1. LOADING — while results fetch. Show it? (y/n)
+   2. EMPTY — search returns nothing. Handle it? (y/n)
+   3. OFFLINE — connection drops mid-checkout. Handle it? (y/n)
+   ```
+
+   The user can answer in one line (`1y 2y 3n`).
+3. Redraw the state machine with the confirmed states. This confirmed machine drives Step 4.
+
+## Step 4: Layer output, in this exact order
 
 ### 1. Title
-`<Unit> Chief Tech Layer <N> - <OneWord>`
-
-The unit is `Page`, `Service`, `Pipeline`, `App` or similar. OneWord is one word that unifies this layer's root. Mark it *proposed*. The human picks the title at every layer, so ask.
+`<Unit> Chief Tech Layer <N> - <OneWord>`. Unit = `Page`, `Service`, `Pipeline`, `App` or similar. OneWord unifies this layer's root. Mark it *proposed*.
 
 ### 2. State Machine
-An ASCII graph showing only the states that the nodes at **this** layer switch between. States inside a child stay hidden until that child's layer.
+ASCII graph of only the states the nodes at **this** layer switch between. States inside a child wait for that child's layer.
 
 ### 3. Tree
-An ASCII tree: the root plus this layer's children, each labelled in 1-2 words. Draw children only, not grandchildren.
+ASCII tree: root + this layer's children, each labelled in 1-2 words. Children only.
 
 ### 4. Node Description
 | Decision | Node | Filename | SubFunctions | Consideration |
 |---|---|---|---|---|
 
 - **Decision**: `Keep` (becomes a node) or `NVM` (a split you considered and ruled out).
-- **Node**: an UPPERCASE name, 1-2 words.
-- **Filename**: the target file or module. Use `–` for NVM rows.
-- **SubFunctions**: at most 5. Names only. Prefer existing function names; a proposed new name is fine where nothing exists yet.
-- **Consideration**: a 2-4 word reason.
-- **Sort**: all Keep rows first, then NVM rows. Within each group, sort by weight, heaviest first. Weight = lines of code × how central the node is to the unit's main purpose.
-- **NVM rows are mandatory.** Include the real alternatives you ruled out: split by screen or region, split by state, a node too small for this layer, merging with a sibling, a `utils` junk drawer, and keeping everything as one monolith. Add others that fit.
+- **Node**: UPPERCASE, 1-2 words.
+- **Filename**: target file or module. `–` for NVM rows.
+- **SubFunctions**: at most 5 proposed names.
+- **Consideration**: 2-4 word reason.
+- **Sort**: Keep rows first, then NVM. Within each, heaviest first. Weight = expected size × how central the node is to the product's main flow.
+- **NVM rows are mandatory**: split by screen, split by state, too small for this layer, merge with a sibling, a `utils` junk drawer, one monolith, plus any others that fit.
 
 ### 5. File Split
-A code block mapping each file to the node it holds, plus the origin `path:line` ranges. Add one line naming a lighter option (fewer files) when one exists.
+Code block mapping each target file to the node it holds. Add one line naming a lighter option (fewer files) when one exists.
 
 ### 6. Merges Spotted for Next Layer
-A numbered list only, no table:
-`N. **Two-word title**: three-word why`
+Numbered list: `N. **Two-word title**: three-word why`. Only pieces that repeat across 2+ confirmed states — name those states.
 
-Include only repeats you can back with line refs: patterns that fold into one 10-20 line function, component or config spread at the next layer.
+### Stop
+End the turn asking the user to confirm the nodes, the title, and any naming or file-split choice. Wait.
 
-## After each layer
+## Step 5: Next layer
 
-End the turn with the title question, plus any naming or file-split choice the human must make. Wait for the answer.
+The user picks which Keep node(s) to open. Each becomes the root: run Step 3 scoped to that node (its own happy path + yes/no edge states), then Step 4. Apply the previous layer's merges.
 
-## Next layer
+A node is a **leaf** when any holds:
+- 10-20 lines, single purpose;
+- splitting further would copy code;
+- pure config with no repeats.
 
-The human picks which Keep node or nodes to open. Each one becomes the root and you repeat the 6 sections for it. Apply the merges from the previous layer here.
+Mark leaves `(leaf)` in the tree. A branch is done when it ends in leaves.
 
-A node is a **leaf** when any of these holds:
-- it is 10-20 lines with a single purpose;
-- splitting it further would copy code;
-- it is pure config with no repeats.
+## Step 6: Build
 
-Mark leaves with `(leaf)` in the tree. The tree is done when every branch ends in a leaf.
+Write code only for branches the user has confirmed down to leaves. After each piece, check it the way the repo checks things (run tests, load the page, call the endpoint) so the product still runs. Work on the session branch; commit only on the user's trigger.
 
-## Moving code
+## Repo types
 
-Analysis comes first. Move code only after the human approves that layer's file split and names. After each move the unit must still run: check it the way the repo checks things (run the tests, load the page, call the endpoint). Moves happen on the session branch. Commits happen only on the human's trigger.
-
-## Repo types: what states and nodes mean
-
-Pick the row that matches the unit. A repo can mix rows (for example, a full-stack app is frontend + backend). In that case, layer 1 splits along the rows and each later layer uses one row.
+Pick the row that matches the product. Products can mix rows (a full-stack app = frontend + backend); then layer 1 splits along the rows and each later layer uses one row.
 
 | Repo type | Unit word | States are… | Typical layer-1 nodes | Repeats to hunt |
 |---|---|---|---|---|
@@ -88,4 +105,4 @@ Pick the row that matches the unit. A repo can mix rows (for example, a full-sta
 | Creative / tools | Tool, Scene | edit modes, playback, export | INPUT, MODEL, RENDER, TIMELINE, EXPORT | easing curves, transforms, asset loaders |
 
 - Aim for 5 Keep nodes per layer. Fewer than 3 → missed a split. More than 7 → some belong to the next layer.
-- Weight in data repos can come from query cost or row volume, not only lines of code. In AI repos, from token or latency share.
+- Weight in data repos can come from query cost or row volume; in AI repos, from token or latency share.
